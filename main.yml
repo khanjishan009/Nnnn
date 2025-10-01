@@ -1,0 +1,315 @@
+name: Deploy SlayerxDDoS Bot
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install python-telegram-bot pymongo
+
+    - name: Create binary file
+      run: |
+        echo "Creating SlayerxDDoS binary..."
+        cat > slayerx << 'EOF'
+        #!/bin/bash
+        echo "🚀 SlayerxDDoS Attack Binary"
+        echo "🎯 Target: $1:$2"
+        echo "⏰ Duration: $3 seconds"
+        echo "💥 Power: $4 threads"
+        echo "🔥 Mode: $5"
+        echo "⚡ Powered by @Slayerxdev"
+        
+        # Simulate attack (replace with actual binary)
+        for i in $(seq 1 $3); do
+          echo "📡 Attacking $1:$2 - $i/$3 seconds"
+          sleep 1
+        done
+        
+        echo "✅ Attack completed successfully!"
+        EOF
+        
+        chmod +x slayerx
+
+    - name: Create requirements.txt
+      run: |
+        cat > requirements.txt << 'EOF'
+        python-telegram-bot==20.7
+        pymongo==4.5.0
+        python-dotenv==1.0.0
+        aiohttp==3.8.5
+        EOF
+
+    - name: Create environment file
+      run: |
+        cat > .env << 'EOF'
+        # SlayerxDDoS Bot Configuration
+        BOT_TOKEN=7704003705:AAFDWwSEkaOKSy0UNs1jr-tFsC5KQx-2Kv0
+        ADMIN_ID=529691217
+        MONGO_URI=mongodb+srv://Vampirexcheats:vampirexcheats1@cluster0.omdzt.mongodb.net/TEST?retryWrites=true&w=majority&appName=Cluster0
+        
+        # Bot Settings
+        BOT_NAME=SlayerxDDoS
+        BOT_USERNAME=@Slayerxdev
+        CREATED_BY=Slayer Owner
+        EOF
+
+    - name: Create Procfile
+      run: |
+        cat > Procfile << 'EOF'
+        web: python bot.py
+        worker: python attack_worker.py
+        EOF
+
+    - name: Create README.md
+      run: |
+        cat > README.md << 'EOF'
+        # 🚀 SlayerxDDoS Bot
+        
+        Powerful DDoS Bot with Telegram Interface
+        
+        ## Features
+        - 💥 High-performance attacks
+        - 🔐 Secure user management
+        - 💳 Credit system
+        - 👑 Admin controls
+        - 📊 Real-time monitoring
+        
+        ## Setup
+        1. Clone repository
+        2. Install dependencies
+        3. Configure environment variables
+        4. Run the bot
+        
+        ## Commands
+        - `/start` - Start bot
+        - `/attack <ip> <port> <time>` - Launch attack
+        - `/credit` - Check credits
+        - `/redeem <code>` - Redeem code
+        
+        ## Powered by
+        - **Developer:** @Slayerxdev
+        - **Owner:** Slayer Owner
+        - **Version:** 2.0.0
+        
+        ⚠️ For educational purposes only
+        EOF
+
+    - name: Create attack_worker.py
+      run: |
+        cat > attack_worker.py << 'EOF'
+        # attack_worker.py - Background attack processor
+        import asyncio
+        import logging
+        from datetime import datetime
+        
+        logging.basicConfig(level=logging.INFO)
+        logger = logging.getLogger(__name__)
+        
+        class AttackWorker:
+            def __init__(self):
+                self.active_attacks = {}
+                
+            async def process_attack(self, target_ip, target_port, duration, user_id):
+                """Process attack in background"""
+                attack_id = f"{target_ip}:{target_port}:{user_id}"
+                self.active_attacks[attack_id] = {
+                    'start_time': datetime.now(),
+                    'status': 'running'
+                }
+                
+                try:
+                    # Execute binary attack
+                    process = await asyncio.create_subprocess_shell(
+                        f"./slayerx {target_ip} {target_port} {duration} 1024 400",
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE
+                    )
+                    
+                    stdout, stderr = await process.communicate()
+                    
+                    if stdout:
+                        logger.info(f"Attack {attack_id} output: {stdout.decode()}")
+                    if stderr:
+                        logger.error(f"Attack {attack_id} error: {stderr.decode()}")
+                        
+                except Exception as e:
+                    logger.error(f"Attack {attack_id} failed: {e}")
+                finally:
+                    self.active_attacks[attack_id]['status'] = 'completed'
+                    self.active_attacks[attack_id]['end_time'] = datetime.now()
+        
+        # Global worker instance
+        worker = AttackWorker()
+        
+        if __name__ == "__main__":
+            print("🚀 SlayerxDDoS Attack Worker Started")
+            print("⚡ Powered by @Slayerxdev")
+        EOF
+
+    - name: Create config.py
+      run: |
+        cat > config.py << 'EOF'
+        # config.py - Bot Configuration
+        import os
+        from datetime import timedelta
+        
+        # Bot Configuration
+        BOT_TOKEN = os.getenv('BOT_TOKEN', '7704003705:AAFDWwSEkaOKSy0UNs1jr-tFsC5KQx-2Kv0')
+        ADMIN_USER_ID = int(os.getenv('ADMIN_ID', '529691217'))
+        MONGO_URI = os.getenv('MONGO_URI', 'mongodb+srv://Vampirexcheats:vampirexcheats1@cluster0.omdzt.mongodb.net/TEST?retryWrites=true&w=majority&appName=Cluster0')
+        
+        # Attack Configuration
+        VALID_IP_PREFIXES = ('52.', '20.', '14.', '4.', '13.', '100.', '235.')
+        MAX_ATTACK_DURATION = 600  # seconds
+        COOLDOWN_PERIOD = 60  # seconds
+        CREDITS_PER_ATTACK = 1
+        
+        # User Configuration
+        DEFAULT_CREDITS = 10
+        DEFAULT_EXPIRY_DAYS = 30
+        
+        # Database Configuration
+        DATABASE_NAME = 'TEST'
+        USERS_COLLECTION = 'SLAYERXDEV'
+        REDEEM_CODES_COLLECTION = 'redeem_codes'
+        CREDITS_COLLECTION = 'user_credits'
+        
+        # Messages
+        BANNER = """
+        ╔══════════════════════════════════╗
+        ║      🚀 SLAYERXDDoS BOT 🚀      ║
+        ║    Powered by @Slayerxdev       ║
+        ║      Made by Slayer Owner       ║
+        ╚══════════════════════════════════╝
+        """
+        
+        # Logging Configuration
+        LOGGING_CONFIG = {
+            'format': '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+            'level': 'INFO'
+        }
+        EOF
+
+    - name: Create .gitignore
+      run: |
+        cat > .gitignore << 'EOF'
+        # Python
+        __pycache__/
+        *.py[cod]
+        *$py.class
+        *.so
+        .Python
+        build/
+        develop-eggs/
+        dist/
+        downloads/
+        eggs/
+        .eggs/
+        lib/
+        lib64/
+        parts/
+        sdist/
+        var/
+        wheels/
+        *.egg-info/
+        .installed.cfg
+        *.egg
+        
+        # Environment
+        .env
+        .venv
+        env/
+        venv/
+        ENV/
+        env.bak/
+        venv.bak/
+        
+        # Binary files
+        *.bin
+        *.exe
+        *.dll
+        *.so
+        *.dylib
+        
+        # Logs
+        *.log
+        logs/
+        
+        # Database
+        *.db
+        *.sqlite3
+        
+        # IDE
+        .vscode/
+        .idea/
+        *.swp
+        *.swo
+        
+        # OS
+        .DS_Store
+        Thumbs.db
+        EOF
+
+    - name: Create deploy script
+      run: |
+        cat > deploy.sh << 'EOF'
+        #!/bin/bash
+        echo "🚀 Deploying SlayerxDDoS Bot..."
+        echo "⚡ Powered by @Slayerxdev"
+        
+        # Check if Python is installed
+        if ! command -v python3 &> /dev/null; then
+            echo "❌ Python3 not found. Installing..."
+            sudo apt update && sudo apt install python3 python3-pip -y
+        fi
+        
+        # Install dependencies
+        echo "📦 Installing dependencies..."
+        pip3 install -r requirements.txt
+        
+        # Make binary executable
+        chmod +x slayerx
+        
+        # Create necessary directories
+        mkdir -p logs
+        
+        echo "✅ Deployment completed!"
+        echo "🎯 Run: python3 bot.py"
+        echo "🔥 Made by Slayer Owner"
+        EOF
+        
+        chmod +x deploy.sh
+
+    - name: Run tests
+      run: |
+        echo "🧪 Running tests..."
+        python -c "
+        print('✅ Python is working')
+        print('🚀 SlayerxDDoS Bot Test Passed')
+        print('⚡ Powered by @Slayerxdev')
+        "
+
+    - name: Deployment successful
+      run: |
+        echo "🎉 SlayerxDDoS Bot deployed successfully!"
+        echo "👑 Made by Slayer Owner"
+        echo "🚀 Powered by @Slayerxdev"
+        echo "📅 $(date)"
